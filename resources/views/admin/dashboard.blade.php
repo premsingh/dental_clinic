@@ -32,6 +32,7 @@
             <a href="{{ route('admin.settings.edit', 'treatments') }}">Edit treatments page <span>→</span></a>
             <a href="{{ route('admin.settings.edit', 'services') }}">Edit services page <span>→</span></a>
             <a href="{{ route('admin.settings.edit', 'contact') }}">Update contact details <span>→</span></a>
+            <a href="{{ route('admin.gallery.index') }}">Manage gallery <span>→</span></a>
             <a href="{{ route('admin.content.index', ['type' => 'service']) }}">Manage services <span>→</span></a>
             <a href="{{ route('admin.content.index', ['type' => 'treatment']) }}">Manage treatments <span>→</span></a>
             <a href="{{ route('admin.content.index', ['type' => 'staff']) }}">Manage doctors & staff <span>→</span></a>
