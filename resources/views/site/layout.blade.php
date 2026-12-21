@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="description" content="{{ $settings['tagline'] ?? 'Thoughtful dental care at M Dental clinic.' }}">
     <title>@yield('title', $settings['brand_name'] ?? 'M Dental clinic')</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -96,5 +97,95 @@
             <a href="{{ route('admin.login') }}">Admin</a>
         </div>
     </footer>
+
+    <div class="clinic-chat" data-chat-endpoint="{{ route('chatbot.respond') }}" data-booking-url="{{ route('booking.create') }}">
+        <section class="clinic-chat-panel" id="clinic-chat-panel" aria-label="M Dental clinic chat" aria-hidden="true">
+            <header class="clinic-chat-header">
+                <div>
+                    <span class="clinic-chat-status" aria-hidden="true"></span>
+                    <strong>M Dental assistant</strong>
+                    <small>Clinic information</small>
+                </div>
+                <button class="clinic-chat-close" type="button" aria-label="Close chat" aria-controls="clinic-chat-panel">×</button>
+            </header>
+            <div class="clinic-chat-messages" role="log" aria-live="polite">
+                <div class="clinic-chat-message clinic-chat-message-bot">
+                    Hello! How can I help you today?
+                </div>
+            </div>
+            <form class="clinic-chat-form">
+                <label class="sr-only" for="clinic-chat-input">Message M Dental assistant</label>
+                <input id="clinic-chat-input" name="message" type="text" maxlength="500" autocomplete="off" placeholder="Ask about appointments..." required>
+                <button type="submit" aria-label="Send message">➤</button>
+            </form>
+        </section>
+        <button class="clinic-chat-launcher" type="button" aria-label="Open chat" aria-controls="clinic-chat-panel" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C7.03 3 3 6.58 3 11c0 2.25 1.05 4.28 2.72 5.72L5 21l4.47-2.24c.82.16 1.67.24 2.53.24 4.97 0 9-3.58 9-8s-4.03-8-9-8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.5" cy="11" r="1" fill="currentColor"/><circle cx="12" cy="11" r="1" fill="currentColor"/><circle cx="15.5" cy="11" r="1" fill="currentColor"/></svg>
+            <span>Chat</span>
+        </button>
+    </div>
+
+    <script>
+        (() => {
+            const chat = document.querySelector('.clinic-chat');
+            const panel = document.querySelector('.clinic-chat-panel');
+            const launcher = document.querySelector('.clinic-chat-launcher');
+            const closeButton = document.querySelector('.clinic-chat-close');
+            const form = document.querySelector('.clinic-chat-form');
+            const input = document.querySelector('#clinic-chat-input');
+            const messages = document.querySelector('.clinic-chat-messages');
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+
+            const setOpen = (open) => {
+                panel.classList.toggle('is-open', open);
+                panel.setAttribute('aria-hidden', open ? 'false' : 'true');
+                launcher.setAttribute('aria-expanded', open ? 'true' : 'false');
+                if (open) input.focus();
+            };
+
+            const addMessage = (text, type) => {
+                const message = document.createElement('div');
+                message.className = `clinic-chat-message clinic-chat-message-${type}`;
+                message.textContent = text;
+                messages.appendChild(message);
+                messages.scrollTop = messages.scrollHeight;
+            };
+
+            launcher.addEventListener('click', () => setOpen(!panel.classList.contains('is-open')));
+            closeButton.addEventListener('click', () => setOpen(false));
+
+            form.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                const message = input.value.trim();
+                if (!message) return;
+
+                addMessage(message, 'user');
+                input.value = '';
+                input.disabled = true;
+                form.querySelector('button').disabled = true;
+
+                try {
+                    const response = await fetch(chat.dataset.chatEndpoint, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken || ''
+                        },
+                        body: JSON.stringify({ message })
+                    });
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.message || 'Unable to send your message.');
+                    addMessage(data.answer, 'bot');
+                } catch (error) {
+                    addMessage(error.message || 'Please try again in a moment.', 'bot');
+                } finally {
+                    input.disabled = false;
+                    form.querySelector('button').disabled = false;
+                    input.focus();
+                }
+            });
+        })();
+    </script>
 </body>
 </html>
