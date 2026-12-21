@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AppointmentController as AdminAppointmentControll
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\ContentController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\GalleryController;
 use App\Http\Controllers\Admin\MessageController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\AppointmentController;
@@ -44,6 +45,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/content/{content}/edit', [ContentController::class, 'edit'])->name('content.edit');
         Route::put('/content/{content}', [ContentController::class, 'update'])->name('content.update');
         Route::delete('/content/{content}', [ContentController::class, 'destroy'])->name('content.destroy');
+        Route::resource('gallery', GalleryController::class)->except(['show'])->parameters(['gallery' => 'galleryItem']);
         Route::get('/settings/{group}', [SettingsController::class, 'edit'])->name('settings.edit');
         Route::put('/settings/{group}', [SettingsController::class, 'update'])->name('settings.update');
         Route::get('/appointments', [AdminAppointmentController::class, 'index'])->name('appointments.index');
